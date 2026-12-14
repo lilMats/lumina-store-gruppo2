@@ -51,7 +51,7 @@ async function chiediClassificaLumina(promptUtente) {
 
   let response;
   try {
-    response = await fetch("/.netlify/functions/ai", {
+    response = await fetch("https://lumina-ai.luca-leonardelli1.workers.dev", {
       method: "POST",
       signal: controller.signal,
       headers: {
