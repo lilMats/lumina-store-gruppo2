@@ -1,8 +1,9 @@
-// --- MODULO AUTENTICAZIONE & SCONTO PRIMO ORDINE (LUMINA) ---
+// --- MODULO AUTENTICAZIONE, ORDINI & SCONTO PRIMO ORDINE (LUMINA) ---
 const LuminaAuth = (() => {
   const USERS_KEY = 'lumina_users';
   const SESSION_KEY = 'lumina_current_user';
   const PENDING_PROMO_KEY = 'lumina_pending_promo';
+  const ORDERS_KEY = 'lumina_orders';
   const VALID_PROMO_CODE = 'BENVENUTO10';
 
   async function hashPassword(password) {
@@ -31,6 +32,18 @@ const LuminaAuth = (() => {
 
   function saveUsers(users) {
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
+  function getAllOrders() {
+    try {
+      return JSON.parse(localStorage.getItem(ORDERS_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveAllOrders(orders) {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
   }
 
   function getCurrentUser() {
@@ -174,6 +187,34 @@ const LuminaAuth = (() => {
     return null;
   }
 
+  function recordOrder({ items, subtotal, discountAmount, shippingCost, total, promoCode }) {
+    const current = getCurrentUser();
+    if (!current) return null;
+
+    const orders = getAllOrders();
+    const newOrder = {
+      id: 'LMN-' + String(Date.now()).slice(-6),
+      userEmail: current.email,
+      userName: current.name,
+      createdAt: new Date().toISOString(),
+      items,
+      subtotal,
+      discountAmount,
+      shippingCost,
+      total,
+      promoCode: promoCode || null
+    };
+
+    orders.unshift(newOrder);
+    saveAllOrders(orders);
+    return newOrder;
+  }
+
+  function getUserOrders(user = getCurrentUser()) {
+    if (!user) return [];
+    return getAllOrders().filter(order => order.userEmail === user.email);
+  }
+
   function setPendingPromo(code) {
     if (code) {
       localStorage.setItem(PENDING_PROMO_KEY, code.trim().toUpperCase());
@@ -197,6 +238,8 @@ const LuminaAuth = (() => {
     canUseWelcomeDiscount,
     validatePromoCode,
     markFirstOrderCompleted,
+    recordOrder,
+    getUserOrders,
     setPendingPromo,
     consumePendingPromo
   };

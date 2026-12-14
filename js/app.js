@@ -72,7 +72,7 @@ function getCartQty(productId) {
 
 function setCartQty(productId, newQty) {
   const product = PRODUCTS.find(p => p.id === productId);
-  if (!product || product.available === false) return;
+  if (!product) return;
 
   const wasEmpty = cart.length === 0;
 
@@ -100,10 +100,11 @@ function setCartQty(productId, newQty) {
 
 function addToCart(productId, qtyToAdd = 1) {
   const current = getCartQty(productId);
-  setCartQty(productId, current + qtyToAdd);
+  const updatedTotalQty = current + qtyToAdd;
+  setCartQty(productId, updatedTotalQty);
   const product = PRODUCTS.find(p => p.id === productId);
   if (product) {
-    showToast(`${product.name} (${qtyToAdd}x) aggiunto al carrello`);
+    showToast(`${product.name} (${updatedTotalQty}x) aggiunto al carrello`);
   }
 }
 
@@ -115,7 +116,7 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
-// --- BOTTONE FISSO IN BASSO A DESTRA PER SCONTO 10% ---
+// --- BOTTONE FISSO IN BASSO A SINISTRA PER SCONTO 10% ---
 function updateFloatingPromoButton() {
   const btn = document.getElementById('floating-promo-btn');
   const label = document.getElementById('floating-promo-label');
@@ -189,6 +190,7 @@ function renderNavbarAuth() {
   container.innerHTML = `
     <div class="nav-user-box">
       <span class="nav-user-greeting">Ciao, <strong>${user.name.split(' ')[0]}</strong></span>
+      <a href="#orders-section" class="nav-orders-link">Ordini</a>
       ${statusPill}
       <button type="button" id="nav-logout-btn" class="nav-logout-btn">Esci</button>
     </div>
@@ -243,19 +245,15 @@ function applyPromoCode(rawCode, openDrawerAfter = false) {
 // --- RENDER CARD PRODOTTO ---
 function createProductCardHTML(product, badgeHTML = '') {
   const qty = getCartQty(product.id);
-  const actionControl = !product.available
-    ? `<button type="button" class="btn-add-circle" disabled aria-label="${product.name} non disponibile">−</button>`
-    : qty > 0
-      ? `<div class="qty-stepper" data-id="${product.id}">
-           <button type="button" class="qty-btn" data-action="dec" data-id="${product.id}" aria-label="Riduci quantità">−</button>
-           <span class="qty-val">${qty}</span>
-           <button type="button" class="qty-btn" data-action="inc" data-id="${product.id}" aria-label="Aumenta quantità">+</button>
-         </div>`
-      : `<button type="button" class="btn-add-circle" data-add-id="${product.id}" aria-label="Aggiungi ${product.name} al carrello">+</button>`;
+  const actionControl = qty > 0
+    ? `<div class="qty-stepper" data-id="${product.id}">
+         <button type="button" class="qty-btn" data-action="dec" data-id="${product.id}" aria-label="Riduci quantità">−</button>
+         <span class="qty-val">${qty}</span>
+         <button type="button" class="qty-btn" data-action="inc" data-id="${product.id}" aria-label="Aumenta quantità">+</button>
+       </div>`
+    : `<button type="button" class="btn-add-circle" data-add-id="${product.id}" aria-label="Aggiungi ${product.name} al carrello">+</button>`;
 
-  const stockHTML = product.available
-    ? '<span class="stock"><span class="dot-green"></span> Disponibile</span>'
-    : '<span class="stock unavailable"><span class="dot-red"></span> Non disponibile</span>';
+  const stockHTML = '<span class="stock"><span class="dot-green"></span> Disponibile</span>';
 
   return `
     <article class="product-card" data-modal-open="${product.id}">
@@ -346,6 +344,101 @@ function renderAiRecommendations() {
   }).join('');
 }
 
+// --- RENDER STORICO ORDINI UTENTE REGISTRATO ---
+function renderOrdersHistory() {
+  const container = document.getElementById('orders-list-container');
+  const userBadge = document.getElementById('orders-user-badge');
+  if (!container || !userBadge) return;
+
+  const user = LuminaAuth.getCurrentUser();
+  if (!user) {
+    userBadge.textContent = 'Accesso richiesto';
+    container.innerHTML = `
+      <div class="orders-empty-box">
+        <h3>Accedi per visualizzare i tuoi ordini</h3>
+        <p>Registrati o entra con il tuo account Lumina per consultare lo storico degli acquisti effettuati e i dettagli di ogni ordine.</p>
+        <a href="login.html" class="btn-amber">Vai a Accedi / Registrati</a>
+      </div>
+    `;
+    return;
+  }
+
+  const orders = LuminaAuth.getUserOrders(user);
+  userBadge.textContent = `${user.name} · ${orders.length} ${orders.length === 1 ? 'ordine' : 'ordini'}`;
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="orders-empty-box">
+        <h3>Nessun ordine ancora effettuato</h3>
+        <p>Quando completerai un acquisto dal carrello con il tuo account <strong>${escapeHtml(user.email)}</strong>, troverai qui tutti i dettagli.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="orders-grid">
+      ${orders.map(order => {
+        const formattedDate = new Date(order.createdAt).toLocaleString('it-IT', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const itemsHTML = order.items.map(item => `
+          <li>
+            <span><span class="order-item-qty">${item.qty}x</span> ${escapeHtml(item.name)}</span>
+            <span>${formatPrice(item.lineTotal)}</span>
+          </li>
+        `).join('');
+
+        const promoInfo = order.promoCode
+          ? `<span class="order-promo-tag">✓ Codice ${escapeHtml(order.promoCode)} (-${formatPrice(order.discountAmount)})</span>`
+          : `<span class="order-date">Spedizione: ${order.shippingCost === 0 ? 'Gratuita' : formatPrice(order.shippingCost)}</span>`;
+
+        return `
+          <article class="order-card">
+            <div class="order-card-top">
+              <div>
+                <div class="order-id">Ordine #${escapeHtml(order.id)}</div>
+                <div class="order-date">${formattedDate}</div>
+              </div>
+              <span class="order-status-pill">Confermato</span>
+            </div>
+            <ul class="order-items-summary">
+              ${itemsHTML}
+            </ul>
+            <div class="order-card-footer">
+              ${promoInfo}
+              <span class="order-total-val">Totale: ${formatPrice(order.total)}</span>
+            </div>
+          </article>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+// --- CALCOLO TOTALI CARRELLO ---
+function getCartTotals() {
+  let subtotal = 0;
+  for (const item of cart) {
+    const product = PRODUCTS.find(p => p.id === item.id);
+    if (product) {
+      subtotal += product.price * item.qty;
+    }
+  }
+  subtotal = +subtotal.toFixed(2);
+  const discountAmount = appliedPromo ? +(subtotal * appliedPromo.discountRate).toFixed(2) : 0;
+  const netSubtotal = +(subtotal - discountAmount).toFixed(2);
+  const shippingCost = netSubtotal >= 50 ? 0 : 4.90;
+  const finalTotal = +(netSubtotal + shippingCost).toFixed(2);
+
+  return { subtotal, discountAmount, shippingCost, finalTotal };
+}
+
 // --- RENDER CARRELLO LATERALE, CODICE SCONTO & TOTALI ---
 function renderCart() {
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -366,13 +459,11 @@ function renderCart() {
   }
 
   footer.classList.remove('hidden');
-  let subtotal = 0;
 
   container.innerHTML = cart.map(item => {
     const product = PRODUCTS.find(p => p.id === item.id);
     if (!product) return '';
     const lineTotal = product.price * item.qty;
-    subtotal += lineTotal;
 
     return `
       <div class="cart-item">
@@ -430,19 +521,14 @@ function renderCart() {
   }
 
   const discountRow = document.getElementById('cart-discount-row');
-  let discountAmount = 0;
+  const { subtotal, discountAmount, shippingCost, finalTotal } = getCartTotals();
 
   if (appliedPromo) {
-    discountAmount = +(subtotal * appliedPromo.discountRate).toFixed(2);
     discountRow.classList.remove('hidden');
     document.getElementById('cart-discount-amount').textContent = '-' + formatPrice(discountAmount);
   } else {
     discountRow.classList.add('hidden');
   }
-
-  const netSubtotal = +(subtotal - discountAmount).toFixed(2);
-  const shippingCost = netSubtotal >= 50 ? 0 : 4.90;
-  const finalTotal = +(netSubtotal + shippingCost).toFixed(2);
 
   document.getElementById('cart-subtotal').textContent = formatPrice(subtotal);
   document.getElementById('cart-shipping').textContent = shippingCost === 0 ? 'Gratuita' : '€4.90 (Gratis da €50)';
@@ -456,16 +542,18 @@ async function loadCatalog() {
   const catalogo = await response.json();
   if (!Array.isArray(catalogo)) throw new Error('Formato catalogo non valido');
 
+  const catalogoTuttiDisponibili = catalogo.map(p => ({ ...p, disponibile: true }));
+
   if (window.LuminaAI?.impostaCatalogo) {
-    window.LuminaAI.impostaCatalogo(catalogo);
+    window.LuminaAI.impostaCatalogo(catalogoTuttiDisponibili);
   }
 
-  PRODUCTS = catalogo.map((p, index) => ({
+  PRODUCTS = catalogoTuttiDisponibili.map((p, index) => ({
     id: p.id,
     name: p.nome,
     category: p.categoria === 'Scrivania & Monitor' ? 'Scrivania' : p.categoria,
     price: p.prezzo,
-    available: p.disponibile,
+    available: true,
     shortDesc: p.descrizione.length > 115 ? p.descrizione.slice(0, 112).trim() + '...' : p.descrizione,
     fullDesc: p.descrizione,
     specs: [
@@ -486,6 +574,7 @@ function refreshAllUI() {
   renderNavbarAuth();
   renderCatalog();
   renderAiRecommendations();
+  renderOrdersHistory();
   renderCart();
   updateFloatingPromoButton();
 }
@@ -505,7 +594,12 @@ document.addEventListener('click', (e) => {
     const id = qtyBtn.dataset.id;
     const current = getCartQty(id);
     if (qtyBtn.dataset.action === 'inc') {
-      setCartQty(id, current + 1);
+      const updatedQty = current + 1;
+      setCartQty(id, updatedQty);
+      const product = PRODUCTS.find(p => p.id === id);
+      if (product) {
+        showToast(`${product.name} (${updatedQty}x) aggiunto al carrello`);
+      }
     } else {
       setCartQty(id, current - 1);
     }
@@ -609,8 +703,29 @@ document.getElementById('cart-checkout-btn').addEventListener('click', () => {
   const container = document.getElementById('cart-items-container');
   const usedDiscountNow = Boolean(appliedPromo);
   const currentUser = LuminaAuth.getCurrentUser();
+  const { subtotal, discountAmount, shippingCost, finalTotal } = getCartTotals();
 
   if (currentUser) {
+    const orderItems = cart.map(item => {
+      const product = PRODUCTS.find(p => p.id === item.id);
+      return {
+        id: item.id,
+        name: product ? product.name : item.id,
+        qty: item.qty,
+        unitPrice: product ? product.price : 0,
+        lineTotal: product ? +(product.price * item.qty).toFixed(2) : 0
+      };
+    });
+
+    LuminaAuth.recordOrder({
+      items: orderItems,
+      subtotal,
+      discountAmount,
+      shippingCost,
+      total: finalTotal,
+      promoCode: appliedPromo ? appliedPromo.code : null
+    });
+
     LuminaAuth.markFirstOrderCompleted();
   }
 
@@ -625,7 +740,9 @@ document.getElementById('cart-checkout-btn').addEventListener('click', () => {
 
   const extraNote = usedDiscountNow
     ? 'Hai risparmiato il 10% con il codice BENVENUTO10 sulla tua prima spesa!'
-    : 'Grazie per aver scelto Lumina. Riceverai a breve i dettagli della spedizione.';
+    : currentUser
+      ? 'Ordine registrato nella tua area personale "I tuoi ordini effettuati".'
+      : 'Grazie per aver scelto Lumina. Riceverai a breve i dettagli della spedizione.';
 
   container.innerHTML = `
     <div class="cart-empty-state">

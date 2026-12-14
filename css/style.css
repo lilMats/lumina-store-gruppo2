@@ -499,7 +499,8 @@ body {
   padding: 3rem 5%;
 }
 
-#ai-results-section {
+#ai-results-section,
+#orders-section {
   scroll-margin-top: 80px;
 }
 
@@ -867,6 +868,146 @@ body {
   margin-bottom: 1.2rem;
 }
 
+/* 4B. STORICO ORDINI UTENTE */
+.orders-section {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.orders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.orders-header h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.9rem;
+}
+
+.orders-user-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--amber);
+  background: rgba(245, 185, 66, 0.1);
+  border: 1px solid var(--border-amber);
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+}
+
+.orders-empty-box {
+  background: var(--bg-card);
+  border: 1px dashed rgba(255, 235, 200, 0.14);
+  border-radius: 20px;
+  padding: 2.2rem 1.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.orders-empty-box h3 {
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.15rem;
+}
+
+.orders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
+.order-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.order-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.order-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.order-date {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.order-status-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--green);
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.order-items-summary {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  color: #E2DDD4;
+}
+
+.order-items-summary li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.order-item-qty {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--amber);
+  font-size: 0.8rem;
+}
+
+.order-card-footer {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.order-promo-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--green);
+}
+
+.order-total-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
 /* 5. MODALE CON SIMULAZIONE LUCE */
 .modal-backdrop {
   position: fixed;
@@ -1205,11 +1346,12 @@ body {
   border-color: rgba(255, 235, 200, 0.3);
 }
 
-/* Bottone fisso in basso a destra per Sconto 10% */
+/* Bottone fisso in basso a SINISTRA per Sconto 10% */
 .floating-promo-btn {
   position: fixed;
   bottom: 1.2rem;
-  right: 1.2rem;
+  left: 1.2rem;
+  right: auto;
   z-index: 250;
   display: inline-flex;
   align-items: center;
@@ -1247,7 +1389,8 @@ body {
 .lumina-toast {
   position: fixed;
   bottom: 4.5rem;
-  right: 1.2rem;
+  left: 1.2rem;
+  right: auto;
   z-index: 500;
   background: #1C1814;
   border: 1px solid rgba(245, 185, 66, 0.5);
@@ -1305,6 +1448,27 @@ body {
   color: var(--text-main);
 }
 
+.footer-repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.footer-repo-link:hover {
+  color: var(--amber);
+  border-color: var(--border-amber);
+  background: rgba(245, 185, 66, 0.08);
+}
+
 .footer-credits {
   display: flex;
   flex-wrap: wrap;
@@ -1323,6 +1487,18 @@ body {
 
 .footer-credits-names {
   color: var(--text-muted);
+}
+
+.footer-dev-link {
+  color: var(--text-main);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(245, 185, 66, 0.35);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.footer-dev-link:hover {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
 }
 
 /* =========================================================
@@ -1389,6 +1565,23 @@ body {
 
 .nav-user-greeting strong {
   color: #F5F2EB;
+}
+
+.nav-orders-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--amber);
+  text-decoration: none;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(245, 185, 66, 0.1);
+  border: 1px solid rgba(245, 185, 66, 0.28);
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.nav-orders-link:hover {
+  background: rgba(245, 185, 66, 0.2);
 }
 
 .nav-discount-pill {
@@ -1848,7 +2041,8 @@ body {
     padding: 2.2rem 4%;
   }
 
-  .catalog-header {
+  .catalog-header,
+  .orders-header {
     flex-direction: column;
     align-items: stretch;
     gap: 0.9rem;
@@ -1856,6 +2050,10 @@ body {
 
   .catalog-header h2 {
     font-size: 1.75rem;
+  }
+
+  .orders-grid {
+    grid-template-columns: 1fr;
   }
 
   .sort-control {
@@ -1976,12 +2174,13 @@ body {
 
   .floating-promo-btn {
     bottom: 0.9rem;
-    right: 0.9rem;
+    left: 0.9rem;
+    right: auto;
   }
 
   .lumina-toast {
-    left: 1rem;
-    right: 1rem;
+    left: 0.9rem;
+    right: 0.9rem;
     bottom: 4.1rem;
     justify-content: space-between;
   }
